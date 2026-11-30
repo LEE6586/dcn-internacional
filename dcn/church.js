@@ -152,12 +152,14 @@
       initials: "ES",
       name: "Pastor Edgar Soto",
       role: "Pastor",
+      photo: "assets/pastor-edgar-soto.webp",
       bio: "Pastorea la iglesia junto a su esposa Yazmín, con el llamado de predicar la Palabra y acompañar a las familias."
     },
     {
       initials: "JG",
       name: "Pastora Yazmín González de Soto",
       role: "Pastora",
+      photo: "assets/pastora-yazmin-gonzalez.webp",
       bio: "Camina junto a las familias y las mujeres de la casa, con un corazón de oración, consejería y restauración."
     }
   ];
@@ -620,8 +622,10 @@
     if (!wrap) return;
     wrap.innerHTML = LEADERS.map((l) => `
       <article class="leader">
-        <div class="leader__photo" aria-hidden="true">
-          <span class="leader__initials">${l.initials}</span>
+        <div class="leader__photo">
+          ${l.photo
+            ? `<img src="${l.photo}" alt="${l.name}" loading="lazy" />`
+            : `<span class="leader__initials">${l.initials}</span>`}
         </div>
         <div class="leader__body">
           <h3>${l.name}</h3>
