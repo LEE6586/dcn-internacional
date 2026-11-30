@@ -162,7 +162,7 @@
     }
   ];
 
-  const TEAMS = [
+  let TEAMS = [
     {
       id: "mujeres",
       name: "Mujeres",
@@ -189,7 +189,7 @@
     }
   ];
 
-  const GALLERY = [
+  let GALLERY = [
     { id: 1, type: "foto", cat: "adoracion", theme: "adoracion", title: "Noche de adoración", kicker: "Conferencia", date: "Nov 2026", size: "big", verse: "«Te alabaré, oh Jehová, con todo mi corazón»" },
     { id: 2, type: "video", cat: "jovenes", theme: "jovenes", title: "Retiro de jóvenes", kicker: "Video · 2:14", date: "Oct 2026", size: "", verse: "Una generación con propósito" },
     { id: 3, type: "foto", cat: "misiones", theme: "misiones", title: "Salida misionera", kicker: "Misiones", date: "Sep 2026", size: "", verse: "«Id por todo el mundo»" },
@@ -632,6 +632,10 @@
   }
 
   /* ── EQUIPOS DE 12 ────────────────────────────────────────────────────── */
+  function teamInitials(name) {
+    return String(name || "DCN").split(/\s+/).slice(0, 2).map((x) => x[0] || "").join("").toUpperCase();
+  }
+
   function initTeams() {
     const wrap = $("#teams");
     if (!wrap) return;
@@ -646,6 +650,17 @@
         <span class="team__label mono">${t.label}</span>
         <h3>${t.name}</h3>
         <p>${t.desc}</p>
+        ${t.lider_nombre ? `
+          <div class="team__leader">
+            ${t.foto_url
+              ? `<img class="team__leader-photo" src="${t.foto_url}" alt="${t.lider_nombre}" loading="lazy" />`
+              : `<span class="team__leader-photo team__leader-initials">${teamInitials(t.lider_nombre)}</span>`}
+            <div class="team__leader-copy">
+              <span class="mono">Líder del equipo</span>
+              <strong>${t.lider_nombre}</strong>
+              ${t.lider_cargo ? `<span>${t.lider_cargo}</span>` : ""}
+            </div>
+          </div>` : ""}
         <div class="team__seats" aria-hidden="true">${seats}</div>
         <div class="team__foot">
           <span class="team__meta">${t.meta}</span>
@@ -675,8 +690,14 @@
   let galFilter = "todos";
 
   function posterHTML(item, extraClass = "") {
+    const media = item.media_url
+      ? item.type === "video"
+        ? `<video class="gal-item__media" src="${item.media_url}" ${item.poster_url ? `poster="${item.poster_url}"` : ""} muted loop playsinline preload="metadata"></video>`
+        : `<img class="gal-item__media" src="${item.media_url}" alt="${item.title}" loading="lazy" />`
+      : "";
     return `
       <div class="gal-item__poster theme--${item.theme} ${extraClass}">
+        ${media}
         <span class="gal-item__content">
           <span class="gal-item__kicker">${item.kicker}</span>
           <span class="gal-item__title">${item.title}</span>
@@ -684,6 +705,14 @@
         </span>
         <span class="gal-item__cross" aria-hidden="true">✝</span>
       </div>`;
+  }
+
+  function lightboxMediaHTML(item) {
+    if (!item.media_url) return posterHTML(item);
+    if (item.type === "video") {
+      return `<video class="gal-item__media gal-item__media--lightbox" src="${item.media_url}" ${item.poster_url ? `poster="${item.poster_url}"` : ""} controls autoplay playsinline></video>`;
+    }
+    return `<img class="gal-item__media gal-item__media--lightbox" src="${item.media_url}" alt="${item.title}" />`;
   }
 
   function renderGallery() {
@@ -748,8 +777,8 @@
       $("#lightboxTitle").textContent = item.title;
       $("#lightboxDate").textContent = item.date;
       $("#lightboxType").textContent = item.type === "video" ? "Video · DCN Internacional" : "Fotografía · DCN Internacional";
-      media.innerHTML = posterHTML(item) +
-        (item.type === "video" ? `
+      media.innerHTML = lightboxMediaHTML(item) +
+        (item.type === "video" && !item.media_url ? `
           <div class="gal-item__play" aria-hidden="true" style="position:absolute;inset:0">
             <span style="width:72px;height:72px"><svg viewBox="0 0 16 16" fill="currentColor" style="width:22px;height:22px;margin-left:4px"><path d="M5 3.5 12 8l-7 4.5v-9Z"/></svg></span>
           </div>` : "");
@@ -1315,8 +1344,29 @@
     });
   }
 
+  /* ── CONTENIDO REMOTO (galería + equipos) ─────────────────────────────── */
+  async function loadRemoteContent() {
+    try {
+      const [galleryRes, teamsRes] = await Promise.all([
+        fetch("/api/galeria", { cache: "no-store" }),
+        fetch("/api/equipos", { cache: "no-store" })
+      ]);
+      if (galleryRes.ok) {
+        const data = await galleryRes.json();
+        if (Array.isArray(data.items)) GALLERY = data.items;
+      }
+      if (teamsRes.ok) {
+        const data = await teamsRes.json();
+        if (Array.isArray(data.equipos)) TEAMS = data.equipos;
+      }
+    } catch (error) {
+      console.warn("[DCN] No se pudo cargar el contenido remoto; se usa el contenido local.", error);
+    }
+  }
+
   /* ── INIT ─────────────────────────────────────────────────────────────── */
-  function init() {
+  async function init() {
+    await loadRemoteContent();
     initCompass();
     initNav();
     initReveals();
