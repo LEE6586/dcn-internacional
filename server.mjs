@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { ensureLideresSchema, handleLideresApi } from "./lideres-api.mjs";
+import { ensureContenidoSchema, handleContenidoApi } from "./contenido-api.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
@@ -82,6 +83,8 @@ db.exec(`
 `);
 
 ensureLideresSchema(db);
+const MEDIA_DIR = path.join(DATA_DIR, "media");
+ensureContenidoSchema(db, MEDIA_DIR);
 
 /* Respaldo automático: 14 copias diarias dentro del disco persistente */
 const BACKUP_DIR = path.join(DATA_DIR, "backups");
@@ -279,6 +282,23 @@ async function handleApi(req, res, url) {
       sendJson,
       readJson,
       nowLocalIso,
+      getAdminSession: () => getSession(req)
+    });
+    if (handled !== false) return handled;
+  }
+
+  if (
+    pathname === "/api/galeria" ||
+    pathname === "/api/equipos" ||
+    pathname.startsWith("/api/admin/galeria") ||
+    pathname.startsWith("/api/admin/equipos") ||
+    pathname === "/api/admin/media"
+  ) {
+    const handled = await handleContenidoApi(req, res, url, {
+      db,
+      sendJson,
+      readJson,
+      mediaDir: MEDIA_DIR,
       getAdminSession: () => getSession(req)
     });
     if (handled !== false) return handled;
@@ -656,6 +676,12 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".ogv": "video/ogg",
   ".woff2": "font/woff2",
   ".json": "application/json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
@@ -679,17 +705,74 @@ function serveFile(res, filePath) {
   });
 }
 
+function serveMedia(req, res, filePath) {
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) {
+      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      return res.end("404 — no encontrado");
+    }
+    const type = MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream";
+    const range = req.headers.range;
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (match) {
+        let start = match[1] ? Number(match[1]) : 0;
+        let end = match[2] ? Number(match[2]) : stat.size - 1;
+        if (start >= stat.size || end < start) {
+          res.writeHead(416, { "content-range": `bytes */${stat.size}` });
+          return res.end();
+        }
+        end = Math.min(end, stat.size - 1);
+        res.writeHead(206, {
+          "content-type": type,
+          "content-length": end - start + 1,
+          "content-range": `bytes ${start}-${end}/${stat.size}`,
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=86400"
+        });
+        return fs.createReadStream(filePath, { start, end }).pipe(res);
+      }
+    }
+    res.writeHead(200, {
+      "content-type": type,
+      "content-length": stat.size,
+      "accept-ranges": "bytes",
+      "cache-control": "public, max-age=86400"
+    });
+    fs.createReadStream(filePath).pipe(res);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     const pathname = decodeURIComponent(url.pathname);
 
     if (pathname.startsWith("/api/")) return await handleApi(req, res, url);
+    if (pathname.startsWith("/media/")) {
+      const full = path.resolve(MEDIA_DIR, pathname.slice("/media/".length));
+      if (!full.startsWith(path.resolve(MEDIA_DIR) + path.sep)) {
+        res.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
+        return res.end("403");
+      }
+      return serveMedia(req, res, full);
+    }
     if (pathname === "/lideres" || pathname === "/lideres/") {
       return serveFile(res, path.join(ROOT, "lideres.html"));
     }
     if (pathname === "/admin/lideres" || pathname === "/admin/lideres/") {
+      if (!getSession(req)) {
+        res.writeHead(302, { location: `/admin?next=${encodeURIComponent("/admin/lideres")}` });
+        return res.end();
+      }
       return serveFile(res, path.join(ROOT, "admin-lideres.html"));
+    }
+    if (pathname === "/admin/multimedia" || pathname === "/admin/multimedia/") {
+      if (!getSession(req)) {
+        res.writeHead(302, { location: `/admin?next=${encodeURIComponent("/admin/multimedia")}` });
+        return res.end();
+      }
+      return serveFile(res, path.join(ROOT, "admin-multimedia.html"));
     }
     if (pathname === "/admin" || pathname === "/admin/") {
       return serveFile(res, path.join(ROOT, "admin.html"));

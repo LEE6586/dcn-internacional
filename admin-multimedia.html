@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multimedia — DCN Internacional</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/dcn/assets/logo-dcn-640.jpg" />
+  <link rel="stylesheet" href="/dcn/church.css" />
+  <link rel="stylesheet" href="/admin.css" />
+  <link rel="stylesheet" href="/admin-multimedia.css" />
+</head>
+<body class="adm-body">
+
+  <header class="adm-top">
+    <a class="adm-top__brand" href="/admin" aria-label="Volver al panel">
+      <img src="/dcn/assets/logo-dcn-wide.jpg" alt="DCN Internacional" width="112" height="68" />
+      <span class="mono">Panel · Multimedia</span>
+    </a>
+    <div class="adm-top__actions">
+      <a class="adm-link mono" href="/admin">← Panel</a>
+      <a class="adm-link mono" href="/admin/lideres">Líderes</a>
+      <a class="adm-link mono" href="/dcn/" target="_blank" rel="noopener">Ver sitio ↗</a>
+      <button class="btn btn--ghost" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="adm-dash">
+    <div class="adm-head">
+      <div>
+        <span class="mono">Contenido del sitio</span>
+        <h1>Multimedia</h1>
+        <p>Administra las fotos y videos de la galería, y las fichas de los Equipos de 12.</p>
+      </div>
+      <div class="adm-head__actions">
+        <a class="btn btn--ghost" href="/dcn/#galeria" target="_blank" rel="noopener">Ver galería</a>
+      </div>
+    </div>
+
+    <!-- GALERÍA -->
+    <section class="mm-card">
+      <div class="mm-head">
+        <div>
+          <span class="mono">Galería</span>
+          <h2>Fotos y videos</h2>
+        </div>
+        <button class="btn btn--solid" type="button" id="newGallery">+ Agregar contenido</button>
+      </div>
+
+      <form class="mm-form" id="galleryForm" hidden>
+        <input type="hidden" id="gId" />
+        <input type="hidden" id="gMediaUrl" />
+        <input type="hidden" id="gPosterUrl" />
+
+        <div class="mm-form-grid">
+          <label class="field">
+            <span class="field__label mono">Tipo</span>
+            <select id="gTipo">
+              <option value="foto">Foto</option>
+              <option value="video">Video</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label mono">Título *</span>
+            <input type="text" id="gTitulo" maxlength="180" required />
+          </label>
+          <label class="field">
+            <span class="field__label mono">Categoría</span>
+            <input type="text" id="gCategoria" maxlength="60" placeholder="jovenes, familia, misiones…" />
+          </label>
+          <label class="field">
+            <span class="field__label mono">Tema visual</span>
+            <select id="gTema">
+              <option value="adoracion">Adoración</option>
+              <option value="jovenes">Jóvenes</option>
+              <option value="misiones">Misiones</option>
+              <option value="bautismo">Bautismo</option>
+              <option value="familia">Familia</option>
+              <option value="damas">Mujeres</option>
+              <option value="navidad">Navidad</option>
+              <option value="oracion">Oración</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label mono">Etiqueta superior</span>
+            <input type="text" id="gKicker" maxlength="100" placeholder="Conferencia, Video · 2:14…" />
+          </label>
+          <label class="field">
+            <span class="field__label mono">Fecha visible</span>
+            <input type="text" id="gFecha" maxlength="40" placeholder="Nov 2026" />
+          </label>
+          <label class="field">
+            <span class="field__label mono">Tamaño en la grilla</span>
+            <select id="gTamano">
+              <option value="">Normal</option>
+              <option value="wide">Ancho</option>
+              <option value="tall">Alto</option>
+              <option value="big">Grande</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label mono">Orden</span>
+            <input type="number" id="gOrden" value="0" step="1" />
+          </label>
+          <label class="field mm-field--full">
+            <span class="field__label mono">Versículo / descripción breve</span>
+            <input type="text" id="gVersiculo" maxlength="240" />
+          </label>
+          <label class="field mm-field--full">
+            <span class="field__label mono">Archivo de foto o video</span>
+            <input type="file" id="gFile" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm,video/quicktime" />
+            <small class="mm-hint">JPG, PNG, WEBP, AVIF, MP4 o WEBM. Máximo 80 MB.</small>
+          </label>
+          <label class="field mm-field--full">
+            <span class="field__label mono">Imagen de portada para video <small>(opcional)</small></span>
+            <input type="file" id="gPoster" accept="image/jpeg,image/png,image/webp,image/avif" />
+          </label>
+          <label class="check mm-field--full">
+            <input type="checkbox" id="gActivo" checked />
+            <span>Visible en el sitio</span>
+          </label>
+        </div>
+
+        <div class="mm-preview" id="gPreview"></div>
+        <div class="mm-form-actions">
+          <button class="btn btn--solid" type="submit" id="gSave">Guardar contenido</button>
+          <button class="btn btn--ghost" type="button" id="gCancel">Cancelar</button>
+        </div>
+        <p class="adm-error mono" id="gError" role="alert"></p>
+      </form>
+
+      <div class="mm-grid" id="galleryList"></div>
+      <p class="adm-status mono" id="gStatus" role="status"></p>
+    </section>
+
+    <!-- EQUIPOS -->
+    <section class="mm-card">
+      <div class="mm-head">
+        <div>
+          <span class="mono">Equipos de 12</span>
+          <h2>Líderes y fotografías</h2>
+        </div>
+      </div>
+      <p class="mm-intro">Edita el nombre, cargo y foto del líder de cada equipo. Los cambios se reflejan en la sección <strong>Equipos de 12</strong> del sitio.</p>
+      <div class="mm-teams" id="teamsList"></div>
+      <p class="adm-status mono" id="teamStatus" role="status"></p>
+    </section>
+
+    <p class="adm-foot mono">DCN Internacional · Multimedia · Los archivos se guardan en el disco persistente del servidor.</p>
+  </main>
+
+  <script src="/admin-multimedia.js" defer></script>
+</body>
+</html>

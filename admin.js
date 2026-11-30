@@ -18,6 +18,11 @@
   const dashView = $("#dashView");
   const logoutBtn = $("#logoutBtn");
 
+  function nextAdminPath() {
+    const next = new URLSearchParams(location.search).get("next") || "";
+    return next.startsWith("/admin/") ? next : "";
+  }
+
   function showLogin() {
     loginView.hidden = false;
     dashView.hidden = true;
@@ -278,6 +283,11 @@
         body: JSON.stringify({ usuario: $("#adminUser").value.trim(), password: $("#password").value })
       });
       $("#password").value = "";
+      const next = nextAdminPath();
+      if (next) {
+        location.href = next;
+        return;
+      }
       showDash();
       await load();
     } catch (err) {
@@ -388,6 +398,11 @@
   (async function init() {
     try {
       await api("/api/admin/me");
+      const next = nextAdminPath();
+      if (next) {
+        location.href = next;
+        return;
+      }
       showDash();
       await load();
     } catch (err) {
