@@ -9,6 +9,33 @@ const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const loginAttempts = new Map();
 let webpush = null;
 let pushConfig = { enabled: false, publicKey: "" };
+let appAccess = { usuario: "equipo", password: "" };
+
+export function initAppAccess(dataDir) {
+  const user = process.env.DCN_APP_USER || "equipo";
+  if (process.env.DCN_APP_PASSWORD) {
+    appAccess = { usuario: user, password: process.env.DCN_APP_PASSWORD };
+    return appAccess;
+  }
+  const file = path.join(dataDir, "app-access.json");
+  try {
+    if (fs.existsSync(file)) {
+      const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (saved.usuario && saved.password) {
+        appAccess = { usuario: saved.usuario, password: saved.password };
+        return appAccess;
+      }
+    }
+    const password = crypto.randomBytes(9).toString("base64url");
+    appAccess = { usuario: user, password };
+    fs.writeFileSync(file, JSON.stringify(appAccess, null, 2), { mode: 0o600 });
+    console.log(`[DCN] Acceso de la app creado: usuario ${user}`);
+  } catch (error) {
+    console.error("[DCN] No se pudo crear el acceso de la app:", error.message);
+    appAccess = { usuario: user, password: crypto.randomBytes(9).toString("base64url") };
+  }
+  return appAccess;
+}
 
 function nowIso() {
   return new Date().toISOString();
@@ -35,7 +62,7 @@ function bearer(req) {
 function allowLogin(ip) {
   const now = Date.now();
   const list = (loginAttempts.get(ip) || []).filter((t) => now - t < 15 * 60 * 1000);
-  if (list.length >= 15) return false;
+  if (list.length >= 60) return false;
   list.push(now);
   loginAttempts.set(ip, list);
   return true;
@@ -179,7 +206,7 @@ function listRows(db, table, params, map) {
 }
 
 export async function handleAppApi(req, res, url, ctx) {
-  const { db, sendJson, readJson, adminUser, adminPassword } = ctx;
+  const { db, sendJson, readJson } = ctx;
   const pathname = url.pathname;
 
   if (req.method === "POST" && pathname === "/api/app/login") {
@@ -189,9 +216,9 @@ export async function handleAppApi(req, res, url, ctx) {
     try { body = await readJson(req); } catch { return sendJson(res, 400, { error: "Solicitud inválida." }); }
     const usuario = str(body.usuario, 80).toLowerCase();
     const password = str(body.password, 200);
-    const userOk = usuario === String(adminUser).toLowerCase();
+    const userOk = usuario === String(appAccess.usuario).toLowerCase();
     const a = Buffer.from(password);
-    const b = Buffer.from(String(adminPassword));
+    const b = Buffer.from(String(appAccess.password));
     const passwordOk = a.length === b.length && crypto.timingSafeEqual(a, b);
     if (!userOk || !passwordOk) {
       await new Promise((r) => setTimeout(r, 350));
@@ -199,9 +226,10 @@ export async function handleAppApi(req, res, url, ctx) {
     }
     const token = crypto.randomBytes(32).toString("hex");
     const expires = new Date(Date.now() + SESSION_MS).toISOString();
+    loginAttempts.delete(ip);
     db.prepare("INSERT INTO app_sessions (token_hash, created_at, expires_at, last_seen) VALUES (?, ?, ?, ?)")
       .run(sha256(token), nowIso(), expires, nowIso());
-    return sendJson(res, 200, { ok: true, token, expires_at: expires, usuario: adminUser });
+    return sendJson(res, 200, { ok: true, token, expires_at: expires, usuario: appAccess.usuario });
   }
 
   if (!pathname.startsWith("/api/app/")) return false;

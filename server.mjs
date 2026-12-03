@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { ensureLideresSchema, handleLideresApi } from "./lideres-api.mjs";
 import { ensureContenidoSchema, handleContenidoApi } from "./contenido-api.mjs";
-import { ensureAppSchema, initAppPush, handleAppApi, notifyApp } from "./app-api.mjs";
+import { ensureAppSchema, initAppPush, initAppAccess, handleAppApi, notifyApp } from "./app-api.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
@@ -87,6 +87,7 @@ ensureLideresSchema(db);
 const MEDIA_DIR = path.join(DATA_DIR, "media");
 ensureContenidoSchema(db, MEDIA_DIR);
 ensureAppSchema(db);
+const APP_ACCESS = initAppAccess(DATA_DIR);
 const APP_PUSH = await initAppPush(DATA_DIR);
 
 /* Respaldo automático: 14 copias diarias dentro del disco persistente */
@@ -279,9 +280,7 @@ async function handleApi(req, res, url) {
     const handled = await handleAppApi(req, res, url, {
       db,
       sendJson,
-      readJson,
-      adminUser: ADMIN_USER,
-      adminPassword: ADMIN_PASSWORD
+      readJson
     });
     if (handled !== false) return handled;
   }
