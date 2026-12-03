@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { ensureLideresSchema, handleLideresApi } from "./lideres-api.mjs";
 import { ensureContenidoSchema, handleContenidoApi } from "./contenido-api.mjs";
+import { ensureAppSchema, initAppPush, handleAppApi, notifyApp } from "./app-api.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
@@ -85,6 +86,8 @@ db.exec(`
 ensureLideresSchema(db);
 const MEDIA_DIR = path.join(DATA_DIR, "media");
 ensureContenidoSchema(db, MEDIA_DIR);
+ensureAppSchema(db);
+const APP_PUSH = await initAppPush(DATA_DIR);
 
 /* Respaldo automático: 14 copias diarias dentro del disco persistente */
 const BACKUP_DIR = path.join(DATA_DIR, "backups");
@@ -272,6 +275,17 @@ async function handleApi(req, res, url) {
   const { pathname } = url;
   const ip = req.socket.remoteAddress || "local";
 
+  if (pathname.startsWith("/api/app/")) {
+    const handled = await handleAppApi(req, res, url, {
+      db,
+      sendJson,
+      readJson,
+      adminUser: ADMIN_USER,
+      adminPassword: ADMIN_PASSWORD
+    });
+    if (handled !== false) return handled;
+  }
+
   if (
     pathname.startsWith("/api/lideres/") ||
     pathname.startsWith("/api/admin/lideres") ||
@@ -346,6 +360,12 @@ async function handleApi(req, res, url) {
 
     const code = `DCN-INS-${String(info.lastInsertRowid).padStart(4, "0")}`;
     db.prepare("UPDATE inscripciones SET code = ? WHERE id = ?").run(code, info.lastInsertRowid);
+    notifyApp(db, {
+      title: "Nueva inscripción",
+      body: `${data.firstName} ${data.lastName} · ${data.course}`,
+      url: "/app/#/inscripciones",
+      tag: `inscripcion-${info.lastInsertRowid}`
+    }).catch((error) => console.error("[DCN] Push inscripción:", error.message));
     return sendJson(res, 201, { ok: true, code, id: Number(info.lastInsertRowid) });
   }
 
@@ -391,6 +411,12 @@ async function handleApi(req, res, url) {
 
     const code = `DCN-PAGO-${String(info.lastInsertRowid).padStart(4, "0")}`;
     db.prepare("UPDATE ofrendas SET code = ? WHERE id = ?").run(code, info.lastInsertRowid);
+    notifyApp(db, {
+      title: "Nueva ofrenda",
+      body: `${data.name} · ${data.currency} ${data.amount} · ${data.method}`,
+      url: "/app/#/ofrendas",
+      tag: `ofrenda-${info.lastInsertRowid}`
+    }).catch((error) => console.error("[DCN] Push ofrenda:", error.message));
     return sendJson(res, 201, { ok: true, code, id: Number(info.lastInsertRowid) });
   }
 
@@ -421,6 +447,12 @@ async function handleApi(req, res, url) {
 
     const code = `DCN-MSG-${String(info.lastInsertRowid).padStart(4, "0")}`;
     db.prepare("UPDATE contactos SET code = ? WHERE id = ?").run(code, info.lastInsertRowid);
+    notifyApp(db, {
+      title: data.topic.toLowerCase().includes("visita") ? "Alguien quiere visitar la iglesia" : "Nuevo mensaje",
+      body: `${data.name}: ${data.message.slice(0, 120)}`,
+      url: "/app/#/mensajes",
+      tag: `mensaje-${info.lastInsertRowid}`
+    }).catch((error) => console.error("[DCN] Push mensaje:", error.message));
     return sendJson(res, 201, { ok: true, code, id: Number(info.lastInsertRowid) });
   }
 
@@ -670,7 +702,7 @@ const MIME = {
   ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
-  ".webmanifest": "application/manifest+json",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -759,6 +791,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === "/lideres" || pathname === "/lideres/") {
       return serveFile(res, path.join(ROOT, "lideres.html"));
+    }
+    if (pathname === "/app") {
+      res.writeHead(301, { location: "/app/" });
+      return res.end();
+    }
+    if (pathname === "/app/") {
+      return serveFile(res, path.join(ROOT, "app", "index.html"));
     }
     if (pathname === "/admin/lideres" || pathname === "/admin/lideres/") {
       if (!getSession(req)) {

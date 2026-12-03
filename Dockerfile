@@ -7,6 +7,9 @@ ENV HOST=0.0.0.0
 ENV PORT=8080
 ENV DCN_DATA_DIR=/data
 
+COPY package*.json ./
+RUN npm install --omit=dev
+
 COPY . .
 
 RUN mkdir -p /data
