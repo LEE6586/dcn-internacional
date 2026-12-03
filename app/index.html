@@ -36,7 +36,7 @@
           <button class="btn" type="submit">Entrar</button>
           <p class="error" id="loginError" role="alert"></p>
         </form>
-        <p class="login__note">Mismo usuario y contraseña del panel administrativo.</p>
+        <p class="login__note">Usuario y contraseña de acceso de la app. No uses la clave del administrador.</p>
       </div>
     </section>
 
@@ -51,6 +51,9 @@
         </div>
         <button class="icon-btn" id="refreshBtn" type="button" aria-label="Actualizar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+        </button>
+        <button class="icon-btn" id="logoutTop" type="button" aria-label="Cerrar sesión">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>
         </button>
       </header>
 
@@ -89,7 +92,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/app/app.js?v=3" defer></script>
+  <script src="/app/app.js?v=4" defer></script>
 </body>
 </html>
 

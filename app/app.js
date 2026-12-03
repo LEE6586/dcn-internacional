@@ -42,6 +42,37 @@
     toast.timer = setTimeout(() => el.classList.remove("is-visible"), 3000);
   }
 
+  function isInstalled() {
+    return window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
+  }
+
+  function showInstallHelp() {
+    alert("Para instalar DCN Móvil en Android:\n\n1. Abre esta página en Chrome.\n2. Toca el menú ⋮ arriba a la derecha.\n3. Elige “Instalar aplicación” o “Agregar a pantalla de inicio”.\n4. Confirma.\n\nSi no aparece esa opción, actualiza Chrome y vuelve a intentarlo.");
+  }
+
+  async function triggerInstall() {
+    if (!state.installPrompt) {
+      showInstallHelp();
+      return;
+    }
+    state.installPrompt.prompt();
+    const choice = await state.installPrompt.userChoice;
+    if (choice?.outcome === "accepted") toast("Instalación iniciada.");
+    state.installPrompt = null;
+    if (state.route === "settings") renderSettings();
+    else if (state.route === "home") renderHome();
+  }
+
+  function installCardHTML() {
+    if (isInstalled()) return "";
+    return `<section class="card install-card">
+      <span class="mono">Aplicación Android</span>
+      <h2>Instala DCN Móvil</h2>
+      <p>Agrégala a tu pantalla de inicio para recibir notificaciones y abrirla como una app.</p>
+      <div class="card-actions"><button class="btn" id="installHome" type="button">Instalar en el teléfono</button></div>
+    </section>`;
+  }
+
   async function api(path, options = {}) {
     const headers = { ...(options.headers || {}) };
     if (state.token) headers.authorization = `Bearer ${state.token}`;
@@ -160,7 +191,8 @@
         <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
       </div>
       <div class="section-head"><h2>Últimos movimientos</h2><span id="homeCount"></span></div>
-      <div class="list" id="recentList"><div class="skeleton"></div><div class="skeleton"></div></div>`);
+      <div class="list" id="recentList"><div class="skeleton"></div><div class="skeleton"></div></div>
+      ${installCardHTML()}`);
 
     try {
       const data = await api("/api/app/summary");
@@ -190,6 +222,7 @@
           </button>`).join("") : empty("Aún no hay movimientos recientes.");
         list.querySelectorAll("[data-goto]").forEach((el) => el.addEventListener("click", () => navigate(el.dataset.goto)));
       }
+      $("#installHome")?.addEventListener("click", triggerInstall);
     } catch (error) {
       toast(error.message);
     }
@@ -377,8 +410,10 @@
 
   function renderSettings() {
     const canInstall = !!state.installPrompt;
+    const installed = isInstalled();
     const pushSupported = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
     const permission = pushSupported ? Notification.permission : "unsupported";
+    const installLabel = installed ? "Aplicación instalada" : canInstall ? "Instalar en Android" : "Ver cómo instalar";
     setView(`
       ${pageHead("Configuración", "Ajustes", "Notificaciones y acceso de este dispositivo.")}
       <div class="card">
@@ -394,7 +429,7 @@
         <h2>Instalar aplicación</h2>
         <p>Agrega DCN Móvil a la pantalla de inicio para abrirla como una app.</p>
         <div class="card-actions">
-          <button class="btn" id="installBtn" type="button" ${!canInstall ? "disabled" : ""}>${canInstall ? "Instalar en Android" : "Usa el menú de Chrome → Instalar aplicación"}</button>
+          <button class="btn" id="installBtn" type="button" ${installed ? "disabled" : ""}>${installLabel}</button>
         </div>
       </div>
       <div class="card">
@@ -406,13 +441,7 @@
     $("#pushBtn")?.addEventListener("click", enablePush);
     $("#pushOffBtn")?.addEventListener("click", disablePush);
     $("#logoutBtn")?.addEventListener("click", logout);
-    $("#installBtn")?.addEventListener("click", async () => {
-      if (!state.installPrompt) return;
-      state.installPrompt.prompt();
-      await state.installPrompt.userChoice;
-      state.installPrompt = null;
-      renderSettings();
-    });
+    $("#installBtn")?.addEventListener("click", triggerInstall);
     syncPush();
   }
 
@@ -535,6 +564,8 @@
   $$(".bottom-nav button").forEach((btn) => {
     btn.addEventListener("click", () => navigate(btn.dataset.route));
   });
+
+  $("#logoutTop")?.addEventListener("click", logout);
 
   $("#refreshBtn")?.addEventListener("click", async () => {
     const btn = $("#refreshBtn");
