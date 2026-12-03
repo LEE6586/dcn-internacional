@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#050b15" />
+  <meta name="description" content="Panel móvil de DCN Internacional: mensajes, inscripciones, ofrendas y células." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DCN" />
+  <link rel="manifest" href="/app/manifest.webmanifest" />
+  <link rel="icon" href="/app/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/app/icons/icon-180.png" />
+  <link rel="stylesheet" href="/app/app.css?v=4" />
+  <title>DCN Móvil</title>
+</head>
+<body>
+
+  <div class="app-shell">
+    <section class="login" id="loginView">
+      <div class="login__glow" aria-hidden="true"></div>
+      <div class="login__card">
+        <img class="login__logo" src="/dcn/assets/logo-dcn-wide.jpg" alt="DCN Internacional" width="160" height="90" />
+        <span class="mono">Panel móvil</span>
+        <h1>DCN Internacional</h1>
+        <p>Consulta los mensajes, inscripciones, ofrendas y células de la iglesia.</p>
+        <form id="loginForm">
+          <label>
+            <span>Usuario</span>
+            <input type="text" id="usuario" autocomplete="username" placeholder="admin" required />
+          </label>
+          <label>
+            <span>Contraseña</span>
+            <input type="password" id="password" autocomplete="current-password" placeholder="••••••••" required />
+          </label>
+          <button class="btn" type="submit">Entrar</button>
+          <p class="error" id="loginError" role="alert"></p>
+        </form>
+        <p class="login__note">Mismo usuario y contraseña del panel administrativo.</p>
+      </div>
+    </section>
+
+    <section class="app" id="appView" hidden>
+      <header class="topbar">
+        <div class="topbar__brand">
+          <img src="/app/icons/icon-180.png" alt="" width="34" height="34" />
+          <div>
+            <strong>DCN Móvil</strong>
+            <span class="mono" id="syncNote">En línea</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="refreshBtn" type="button" aria-label="Actualizar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+        </button>
+      </header>
+
+      <main id="view" class="view"></main>
+
+      <nav class="bottom-nav" aria-label="Navegación de la aplicación">
+        <button data-route="home" class="is-active" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z"/></svg>
+          <span>Inicio</span>
+        </button>
+        <button data-route="mensajes" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-4-.9L3 21l1.7-4.2A8.4 8.4 0 1 1 21 11.5Z"/></svg>
+          <span>Mensajes</span>
+          <i class="nav-badge" id="badgeMessages" hidden></i>
+        </button>
+        <button data-route="inscripciones" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <span>Inscrip.</span>
+        </button>
+        <button data-route="ofrendas" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18M17 7.5c0-2-2.2-3-5-3s-5 1-5 3 2.2 3 5 3 5 1 5 3-2.2 3-5 3-5-1-5-3"/></svg>
+          <span>Ofrendas</span>
+        </button>
+        <button data-route="mas" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+          <span>Más</span>
+        </button>
+      </nav>
+    </section>
+  </div>
+
+  <dialog class="detail" id="detailDialog">
+    <button class="detail__close" id="detailClose" type="button" aria-label="Cerrar">—</button>
+    <div id="detailBody"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app/app.js?v=3" defer></script>
+</body>
+</html>
+
